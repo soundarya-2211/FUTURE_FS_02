@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mini CRM - Client Lead Management</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Arial,sans-serif}
+body{background:#f1f5f9;color:#1e293b}
+header{background:#6d28d9;color:white;padding:20px;text-align:center}
+header h1{font-size:28px}
+.container{max-width:1100px;margin:auto;padding:20px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:15px;margin-bottom:20px}
+.card{background:white;padding:20px;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,.08);text-align:center}
+.card h2{color:#6d28d9;font-size:32px}
+.box{background:white;padding:20px;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,.08);margin-bottom:20px}
+.box h3{margin-bottom:15px;color:#6d28d9}
+input,select,textarea{width:100%;padding:12px;margin:7px 0;border:1px solid #cbd5e1;border-radius:8px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+button{background:#6d28d9;color:white;border:none;padding:12px 18px;border-radius:8px;cursor:pointer;font-weight:bold}
+button:hover{background:#5b21b6}
+.delete{background:#dc2626}.edit{background:#f59e0b}
+table{width:100%;border-collapse:collapse;background:white}
+th,td{padding:12px;border-bottom:1px solid #e2e8f0;text-align:left;font-size:14px}
+th{background:#ede9fe}
+.badge{padding:5px 10px;border-radius:20px;color:white;font-size:12px}
+.New{background:#2563eb}.Contacted{background:#f59e0b}.Converted{background:#16a34a}
+#login{position:fixed;inset:0;background:#6d28d9;display:flex;align-items:center;justify-content:center;z-index:10}
+.loginBox{background:white;padding:30px;border-radius:15px;width:90%;max-width:350px;text-align:center}
+@media(max-width:700px){.grid{grid-template-columns:1fr}table{font-size:12px}th,td{padding:7px}}
+</style>
+</head>
+<body>
+
+<div id="login">
+<div class="loginBox">
+<h2>Admin Login</h2><p>Mini CRM</p><br>
+<input id="user" placeholder="Username">
+<input id="pass" type="password" placeholder="Password">
+<button onclick="login()" style="width:100%">Login</button>
+<p style="margin-top:12px;font-size:13px">Demo: admin / admin123</p>
+</div>
+</div>
+
+<header>
+<h1>Client Lead Management System</h1>
+<p>Mini CRM | FUTURE_FS_02 | Soundarya Mahesh</p>
+</header>
+
+<div class="container">
+<div class="stats">
+<div class="card"><h2 id="total">0</h2><p>Total Leads</p></div>
+<div class="card"><h2 id="newCount">0</h2><p>New</p></div>
+<div class="card"><h2 id="contactedCount">0</h2><p>Contacted</p></div>
+<div class="card"><h2 id="convertedCount">0</h2><p>Converted</p></div>
+</div>
+
+<div class="box">
+<h3>Add / Edit Lead</h3>
+<div class="grid">
+<input id="name" placeholder="Client Name *">
+<input id="email" placeholder="Email">
+<input id="phone" placeholder="Phone Number">
+<input id="company" placeholder="Company">
+<select id="status">
+<option>New</option><option>Contacted</option><option>Converted</option>
+</select>
+<input id="source" placeholder="Source (Website, Instagram, Referral)">
+</div>
+<textarea id="notes" placeholder="Notes / Follow-up details"></textarea>
+<button onclick="saveLead()">Save Lead</button>
+</div>
+
+<div class="box">
+<h3>All Leads</h3>
+<div class="grid">
+<input id="search" placeholder="Search by name, email, company..." onkeyup="render()">
+<select id="filter" onchange="render()">
+<option value="All">All Status</option>
+<option>New</option><option>Contacted</option><option>Converted</option>
+</select>
+</div><br>
+<div style="overflow-x:auto">
+<table>
+<tr><th>Name</th><th>Contact</th><th>Company</th><th>Status</th><th>Notes</th><th>Action</th></tr>
+<tbody id="tbody"></tbody>
+</table>
+</div>
+</div>
+</div>
+
+<script>
+let leads=JSON.parse(localStorage.getItem("leads"))||[
+{name:"Rahul Sharma",email:"rahul@gmail.com",phone:"9876543210",company:"Tech Solutions",status:"New",source:"Website",notes:"Interested in website"},
+{name:"Priya Patel",email:"priya@gmail.com",phone:"9123456780",company:"Fashion Store",status:"Contacted",source:"Instagram",notes:"Call on Monday"},
+{name:"Amit Kumar",email:"amit@gmail.com",phone:"9988776655",company:"Restaurant",status:"Converted",source:"Referral",notes:"Project confirmed"}
+];
+let editIndex=-1;
+
+function login(){
+if(user.value=="admin" && pass.value=="admin123"){
+loginBoxHide();
+}else{alert("Wrong username or password");}
+}
+function loginBoxHide(){document.getElementById("login").style.display="none";}
+
+function saveLead(){
+if(name.value.trim()==""){alert("Enter client name");return;}
+let lead={name:name.value,email:email.value,phone:phone.value,company:company.value,status:status.value,source:source.value,notes:notes.value};
+if(editIndex==-1){leads.push(lead);}else{leads[editIndex]=lead;editIndex=-1;}
+localStorage.setItem("leads",JSON.stringify(leads));
+name.value=email.value=phone.value=company.value=source.value=notes.value="";
+render();
+}
+
+function editLead(i){
+let l=leads[i];editIndex=i;
+name.value=l.name;email.value=l.email;phone.value=l.phone;
+company.value=l.company;status.value=l.status;source.value=l.source;notes.value=l.notes;
+window.scrollTo(0,300);
+}
+
+function deleteLead(i){
+if(confirm("Delete this lead?")){
+leads.splice(i,1);
+localStorage.setItem("leads",JSON.stringify(leads));
+render();
+}
+}
+
+function changeStatus(i,value){
+leads[i].status=value;
+localStorage.setItem("leads",JSON.stringify(leads));
+render();
+}
+
+function render(){
+let s=search.value.toLowerCase(), f=filter.value, html="";
+leads.forEach((l,i)=>{
+if((f=="All"||l.status==f) && (l.name+l.email+l.company).toLowerCase().includes(s)){
+html+=`<tr>
+<td><b>${l.name}</b><br><small>${l.source||""}</small></td>
+<td>${l.email}<br>${l.phone}</td>
+<td>${l.company}</td>
+<td><span class="badge ${l.status}">${l.status}</span><br><br>
+<select onchange="changeStatus(${i},this.value)">
+<option ${l.status=="New"?"selected":""}>New</option>
+<option ${l.status=="Contacted"?"selected":""}>Contacted</option>
+<option ${l.status=="Converted"?"selected":""}>Converted</option>
+</select></td>
+<td>${l.notes}</td>
+<td><button class="edit" onclick="editLead(${i})">Edit</button><br><br>
+<button class="delete" onclick="deleteLead(${i})">Delete</button></td>
+</tr>`;
+}});
+tbody.innerHTML=html||"<tr><td colspan='6'>No leads found</td></tr>";
+total.innerText=leads.length;
+newCount.innerText=leads.filter(l=>l.status=="New").length;
+contactedCount.innerText=leads.filter(l=>l.status=="Contacted").length;
+convertedCount.innerText=leads.filter(l=>l.status=="Converted").length;
+}
+render();
+</script>
+</body>
+</html>
